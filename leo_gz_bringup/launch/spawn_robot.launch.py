@@ -27,18 +27,27 @@ from launch.launch_context import LaunchContext
 from launch.launch_description import LaunchDescription
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch.conditions import IfCondition
 import xacro
 
 
 def spawn_robot(context: LaunchContext, namespace: LaunchConfiguration):
     pkg_project_description = get_package_share_directory("leo_description")
     robot_ns = context.perform_substitution(namespace)
+    lidar_enabled = IfCondition(LaunchConfiguration("lidar")).evaluate(context)
+    urdf_file = (
+        "leo_sim_lidar.urdf.xacro"
+        if lidar_enabled
+        else "leo_sim.urdf.xacro"
+    )
 
+    print('urdf_file:', urdf_file)
+    
     robot_desc = xacro.process(
         os.path.join(
             pkg_project_description,
             "urdf",
-            "leo_sim.urdf.xacro",
+            urdf_file,
         ),
         mappings={"robot_ns": robot_ns},
     )
@@ -79,6 +88,13 @@ def spawn_robot(context: LaunchContext, namespace: LaunchConfiguration):
         ],
     )
 
+    lidar_bridge_arguments = []
+    if lidar_enabled:
+        lidar_bridge_arguments = [
+            "/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan",
+            "/scan/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked",
+        ]
+
     # Bridge ROS topics and Gazebo messages for establishing communication
     topic_bridge = Node(
         package="ros_gz_bridge",
@@ -92,7 +108,7 @@ def spawn_robot(context: LaunchContext, namespace: LaunchConfiguration):
             robot_ns
             + "/camera/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
             robot_ns + "/joint_states@sensor_msgs/msg/JointState[gz.msgs.Model",
-        ],
+        ] + lidar_bridge_arguments,
         parameters=[
             {
                 "qos_overrides./tf_static.publisher.durability": "transient_local",
@@ -123,9 +139,19 @@ def generate_launch_description():
         default_value="",
         description="Robot namespace",
     )
+    lidar = DeclareLaunchArgument(
+        "lidar",
+        default_value="false",
+        choices=["true", "false"],
+        description="Include lidar in simulation",
+    )
 
     namespace = LaunchConfiguration("robot_ns")
 
     return LaunchDescription(
-        [name_argument, OpaqueFunction(function=spawn_robot, args=[namespace])]
-    )
+    [
+        name_argument,
+        lidar,
+        OpaqueFunction(function=spawn_robot, args=[namespace]),
+    ]
+)

@@ -49,6 +49,14 @@ def generate_launch_description():
         description="Robot namespace",
     )
 
+    lidar = DeclareLaunchArgument(
+    "lidar",
+    default_value="false",
+    choices=["true", "false"],
+    description="Include lidar in simulation",
+    )
+
+
     # Setup to launch the simulator and Gazebo world
     gz_sim = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -61,7 +69,7 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(pkg_project_gazebo, "launch", "spawn_robot.launch.py")
         ),
-        launch_arguments={"robot_ns": LaunchConfiguration("robot_ns")}.items(),
+        launch_arguments={"robot_ns": LaunchConfiguration("robot_ns"), "lidar": LaunchConfiguration("lidar")}.items(),
     )
 
     # Bridge ROS topics and Gazebo messages for establishing communication
@@ -84,6 +92,7 @@ def generate_launch_description():
         [
             sim_world,
             robot_ns,
+            lidar,
             gz_sim,
             spawn_robot,
             topic_bridge,
