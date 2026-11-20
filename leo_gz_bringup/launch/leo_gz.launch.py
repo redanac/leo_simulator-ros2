@@ -25,6 +25,8 @@ from ament_index_python.packages import get_package_share_directory
 
 from launch.actions import DeclareLaunchArgument
 from launch.actions import IncludeLaunchDescription
+from launch.actions import OpaqueFunction
+from launch.actions import SetLaunchConfiguration
 from launch.launch_description import LaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -40,8 +42,14 @@ def generate_launch_description():
     sim_world = DeclareLaunchArgument(
         "sim_world",
         default_value=os.path.join(pkg_project_worlds, "worlds", "leo_empty.sdf"),
-        description="Path to the Gazebo world file",
+        description="Path to the Gazebo world file, or 'room' for the room world",
     )
+
+    def resolve_sim_world(context):
+        world = LaunchConfiguration("sim_world").perform(context)
+        if world == "room":
+            world = os.path.join(pkg_project_worlds, "worlds", "leo_room.sdf")
+        return [SetLaunchConfiguration("resolved_sim_world", world)]
 
     robot_ns = DeclareLaunchArgument(
         "robot_ns",
@@ -62,7 +70,7 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(pkg_ros_gz_sim, "launch", "gz_sim.launch.py")
         ),
-        launch_arguments={"gz_args": LaunchConfiguration("sim_world")}.items(),
+        launch_arguments={"gz_args": LaunchConfiguration("resolved_sim_world")}.items(),
     )
 
     spawn_robot = IncludeLaunchDescription(
@@ -93,6 +101,7 @@ def generate_launch_description():
             sim_world,
             robot_ns,
             lidar,
+            OpaqueFunction(function=resolve_sim_world),
             gz_sim,
             spawn_robot,
             topic_bridge,
