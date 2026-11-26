@@ -70,7 +70,7 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(
             os.path.join(pkg_ros_gz_sim, "launch", "gz_sim.launch.py")
         ),
-        launch_arguments={"gz_args": LaunchConfiguration("resolved_sim_world")}.items(),
+        launch_arguments={"gz_args": [ LaunchConfiguration("resolved_sim_world"), " -r"]}.items(),
     )
 
     spawn_robot = IncludeLaunchDescription(

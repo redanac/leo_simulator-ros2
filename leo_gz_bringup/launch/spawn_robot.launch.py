@@ -93,6 +93,7 @@ def spawn_robot(context: LaunchContext, namespace: LaunchConfiguration):
         lidar_bridge_arguments = [
             "/scan@sensor_msgs/msg/LaserScan[gz.msgs.LaserScan",
             "/scan/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked",
+            "/camera/depth/camera_info@sensor_msgs/msg/CameraInfo[gz.msgs.CameraInfo",
         ]
 
     # Bridge ROS topics and Gazebo messages for establishing communication
@@ -122,7 +123,7 @@ def spawn_robot(context: LaunchContext, namespace: LaunchConfiguration):
         package="ros_gz_image",
         executable="image_bridge",
         name=node_name_prefix + "image_bridge",
-        arguments=[robot_ns + "/camera/image_raw"],
+        arguments=[robot_ns + "/camera/image_raw", robot_ns + "/camera/depth/image_raw"],
         output="screen",
     )
     return [
