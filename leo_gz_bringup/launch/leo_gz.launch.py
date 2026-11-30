@@ -31,6 +31,7 @@ from launch.launch_description import LaunchDescription
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
+from launch_xml.launch_description_sources import XMLLaunchDescriptionSource
 
 
 def generate_launch_description():
@@ -38,6 +39,7 @@ def generate_launch_description():
     pkg_ros_gz_sim = get_package_share_directory("ros_gz_sim")
     pkg_project_gazebo = get_package_share_directory("leo_gz_bringup")
     pkg_project_worlds = get_package_share_directory("leo_gz_worlds")
+    pkg_ros_rviz = get_package_share_directory("rviz2")
 
     sim_world = DeclareLaunchArgument(
         "sim_world",
@@ -96,6 +98,22 @@ def generate_launch_description():
         output="screen",
     )
 
+    rviz2 = Node(
+        package="rviz2",
+        executable="rviz2",
+        arguments=["-d","/home/student/.rviz2/slam_leo_sim.rviz"]
+    )
+
+    # leo_nav = IncludeLaunchDescription(
+    #     XMLLaunchDescriptionSource(
+    #         os.path.join(
+    #             "launch",
+    #             "navigation.launch.xml",
+    #         )
+    #     ),
+    #     launch_arguments={"use_stereo_camera": "true"}.items(),
+    # )
+
     return LaunchDescription(
         [
             sim_world,
@@ -105,5 +123,7 @@ def generate_launch_description():
             gz_sim,
             spawn_robot,
             topic_bridge,
+            rviz2
+            # leo_nav,
         ]
     )
